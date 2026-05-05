@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="16dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Authentication" android:textColor="#FFD4D4D8" android:layout_marginTop="4dp"/>
+        <RadioGroup
+            android:id="@+id/auth_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <RadioButton
+                android:id="@+id/auth_tailscale"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#FFD4D4D8"
+                android:text="Tailscale SSH" />
+            <RadioButton
+                android:id="@+id/auth_key"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:textColor="#FFD4D4D8"
+                android:text="Private key" />
+        </RadioGroup>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="#FF94A3B8"
+            android:textSize="11sp"
+            android:layout_marginBottom="8dp"
+            android:text="Tailscale SSH: host must run `tailscale up --ssh`. Auth handled by tailnet ACLs.\nPrivate key: standard SSH; works against any reachable host." />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Default user (used for new services)" android:textColor="#FFD4D4D8" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/edit_user" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="text" android:singleLine="true" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Default host (Tailscale name, LAN IP, or DNS)" android:textColor="#FFD4D4D8" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/edit_host" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="text" android:singleLine="true" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Default SSH port" android:textColor="#FFD4D4D8" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/edit_port" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="number" android:singleLine="true" android:hint="22" />
+
+        <LinearLayout
+            android:id="@+id/key_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Private key (paste full PEM)" android:textColor="#FFD4D4D8" android:layout_marginTop="8dp"/>
+            <EditText android:id="@+id/edit_pkey" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:inputType="textMultiLine|textNoSuggestions"
+                android:minLines="4" android:maxLines="6"
+                android:fontFamily="monospace" android:textSize="11sp" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Key passphrase (optional)" android:textColor="#FFD4D4D8" android:layout_marginTop="8dp"/>
+            <EditText android:id="@+id/edit_pass" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:inputType="textPassword" android:singleLine="true" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

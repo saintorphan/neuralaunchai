@@ -1,0 +1,94 @@
+{
+  "_comment": "Each template is a starting point — users edit paths, ports, and commands to match their install. Add new entries via PR. Internal port = what the service binds locally; defaultExposurePort = Tailscale Serve HTTPS port the app sets up. Linux/macOS commands are wrapped server-side with `bash -lc`; Windows commands are sent raw to the SSH default shell (cmd.exe by default; PowerShell users may need to adapt syntax).",
+  "templates": [
+    {
+      "key": "sillytavern",
+      "displayName": "SillyTavern",
+      "internalPort": 8000,
+      "defaultExposurePort": 8443,
+      "statusUrlTemplate": "https://{host}:8443/",
+      "perOs": {
+        "linux": {
+          "start": "cd ~/SillyTavern && nohup ./start.sh --port 8000 >/tmp/sillytavern.log 2>&1 &",
+          "stop":  "pkill -f 'node.*server.js' || true"
+        },
+        "macos": {
+          "start": "cd ~/SillyTavern && nohup ./start.sh --port 8000 >/tmp/sillytavern.log 2>&1 &",
+          "stop":  "pkill -f 'node.*server.js' || true"
+        },
+        "windows": {
+          "start": "cd %USERPROFILE%\\SillyTavern && start /B Start.bat",
+          "stop":  "taskkill /IM node.exe /F"
+        }
+      }
+    },
+    {
+      "key": "forge",
+      "displayName": "Stable Diffusion WebUI Forge",
+      "internalPort": 7861,
+      "defaultExposurePort": 8444,
+      "statusUrlTemplate": "https://{host}:8444/",
+      "perOs": {
+        "linux": {
+          "start": "cd ~/stable-diffusion-webui-forge && nohup ./webui.sh --port 7861 --listen >/tmp/forge.log 2>&1 &",
+          "stop":  "pkill -f 'launch.py.*--port 7861' || true"
+        },
+        "windows": {
+          "start": "cd %USERPROFILE%\\stable-diffusion-webui-forge && start /B webui-user.bat",
+          "stop":  "taskkill /F /IM python.exe /FI \"WINDOWTITLE eq forge*\""
+        }
+      }
+    },
+    {
+      "key": "wan2gp",
+      "displayName": "Wan2GP",
+      "internalPort": 7862,
+      "defaultExposurePort": 8445,
+      "statusUrlTemplate": "https://{host}:8445/",
+      "perOs": {
+        "linux": {
+          "start": "cd ~/Wan2GP && nohup python wgp.py --server-port 7862 --server-name 0.0.0.0 >/tmp/wan2gp.log 2>&1 &",
+          "stop":  "pkill -f 'wgp.py' || true"
+        },
+        "windows": {
+          "start": "cd %USERPROFILE%\\Wan2GP && start /B python wgp.py --server-port 7862 --server-name 0.0.0.0",
+          "stop":  "taskkill /F /IM python.exe /FI \"WINDOWTITLE eq Wan2GP*\""
+        }
+      }
+    },
+    {
+      "key": "ollama",
+      "displayName": "Ollama",
+      "internalPort": 11434,
+      "defaultExposurePort": 8446,
+      "statusUrlTemplate": "https://{host}:8446/",
+      "perOs": {
+        "linux": {
+          "start": "OLLAMA_HOST=0.0.0.0:11434 nohup ollama serve >/tmp/ollama.log 2>&1 &",
+          "stop":  "pkill -f 'ollama serve' || true"
+        },
+        "macos": {
+          "start": "OLLAMA_HOST=0.0.0.0:11434 nohup ollama serve >/tmp/ollama.log 2>&1 &",
+          "stop":  "pkill -f 'ollama serve' || true"
+        },
+        "windows": {
+          "start": "set OLLAMA_HOST=0.0.0.0:11434 && start /B ollama serve",
+          "stop":  "taskkill /F /IM ollama.exe"
+        }
+      }
+    },
+    {
+      "key": "vllm",
+      "displayName": "vLLM",
+      "internalPort": 8001,
+      "defaultExposurePort": 8447,
+      "statusUrlTemplate": "https://{host}:8447/v1/models",
+      "perOs": {
+        "linux": {
+          "start": "cd ~/vllm && nohup python -m vllm.entrypoints.openai.api_server --host 0.0.0.0 --port 8001 --model mistralai/Mistral-7B-Instruct-v0.2 >/tmp/vllm.log 2>&1 &",
+          "stop":  "pkill -f 'vllm.entrypoints' || true"
+        }
+      }
+    }
+  ]
+}

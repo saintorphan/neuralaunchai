@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="16dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Load template (optional)" android:textColor="#FFD4D4D8" android:layout_marginTop="4dp"/>
+        <Spinner
+            android:id="@+id/spinner_template"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Display name" android:textColor="#FFD4D4D8" android:layout_marginTop="12dp"/>
+        <EditText android:id="@+id/edit_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="text" android:singleLine="true" android:hint="e.g. SillyTavern" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Host (Tailscale name, LAN IP, or DNS)" android:textColor="#FFD4D4D8" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/edit_host" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="text" android:singleLine="true" android:hint="e.g. workstation" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="SSH user" android:textColor="#FFD4D4D8"/>
+                <EditText android:id="@+id/edit_user" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="text" android:singleLine="true" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="SSH port" android:textColor="#FFD4D4D8"/>
+                <EditText android:id="@+id/edit_ssh_port" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="number" android:singleLine="true" android:hint="22" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Host operating system" android:textColor="#FFD4D4D8" android:layout_marginTop="8dp"/>
+        <RadioGroup
+            android:id="@+id/os_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <RadioButton android:id="@+id/os_linux"   android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFD4D4D8" android:text="Linux" />
+            <RadioButton android:id="@+id/os_windows" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:textColor="#FFD4D4D8" android:text="Windows" />
+            <RadioButton android:id="@+id/os_macos"   android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:textColor="#FFD4D4D8" android:text="macOS" />
+        </RadioGroup>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Internal port" android:textColor="#FFD4D4D8"/>
+                <EditText android:id="@+id/edit_internal_port" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="number" android:singleLine="true" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:orientation="vertical">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Tailscale Serve port" android:textColor="#FFD4D4D8"/>
+                <EditText android:id="@+id/edit_exposure_port" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="number" android:singleLine="true" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Status URL ({host} substituted at runtime)" android:textColor="#FFD4D4D8" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/edit_status_url" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="text" android:singleLine="true" android:hint="https://{host}:8443/" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Start command" android:textColor="#FFD4D4D8" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/edit_start" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:minLines="2" android:maxLines="6"
+            android:fontFamily="monospace" android:textSize="12sp"
+            android:hint="cd ~/SillyTavern &amp;&amp; nohup ./start.sh --port 8000 &amp;" />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Stop command" android:textColor="#FFD4D4D8" android:layout_marginTop="8dp"/>
+        <EditText android:id="@+id/edit_stop" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="textMultiLine|textNoSuggestions"
+            android:minLines="2" android:maxLines="4"
+            android:fontFamily="monospace" android:textSize="12sp"
+            android:hint="pkill -f 'node.*server.js'" />
+
+    </LinearLayout>
+</ScrollView>
