@@ -1,4 +1,4 @@
-package com.neuralaunchai.app
+package com.saintorphan.switchboard
 
 import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.JSch
@@ -46,7 +46,7 @@ object SshRunner {
             try {
                 val keyBytes = privateKey.trim().toByteArray()
                 val passBytes = if (passphrase.isEmpty()) null else passphrase.toByteArray()
-                jsch.addIdentity("neuralaunchai-key", keyBytes, null, passBytes)
+                jsch.addIdentity("switchboard-key", keyBytes, null, passBytes)
             } catch (e: Exception) {
                 l.onFatal("Failed to load private key: ${e.message}")
                 return

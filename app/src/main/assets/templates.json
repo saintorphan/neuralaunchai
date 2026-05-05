@@ -1,12 +1,14 @@
 {
-  "_comment": "Each template is a starting point — users edit paths, ports, and commands to match their install. Add new entries via PR. Internal port = what the service binds locally; defaultExposurePort = Tailscale Serve HTTPS port the app sets up. Linux/macOS commands are wrapped server-side with `bash -lc`; Windows commands are sent raw to the SSH default shell (cmd.exe by default; PowerShell users may need to adapt syntax).",
+  "_comment": "Each template is a starting point — users edit paths, ports, and commands to match their install. Add new entries via PR. Internal port = what the service binds locally; defaultExposurePort = Tailscale Serve HTTPS port the app sets up. Linux/macOS commands are wrapped server-side with `bash -lc`; Windows commands are sent raw to the SSH default shell (cmd.exe by default). 'kind' is TRIPLET (start/stop/status) or ONE_SHOT (single Run button). 'logTailCommand' is optional — if non-empty, a 'View logs' menu item streams that command live.",
   "templates": [
     {
       "key": "sillytavern",
       "displayName": "SillyTavern",
+      "kind": "TRIPLET",
       "internalPort": 8000,
       "defaultExposurePort": 8443,
       "statusUrlTemplate": "https://{host}:8443/",
+      "logTailCommand": "tail -f /tmp/sillytavern.log",
       "perOs": {
         "linux": {
           "start": "cd ~/SillyTavern && nohup ./start.sh --port 8000 >/tmp/sillytavern.log 2>&1 &",
@@ -25,9 +27,11 @@
     {
       "key": "forge",
       "displayName": "Stable Diffusion WebUI Forge",
+      "kind": "TRIPLET",
       "internalPort": 7861,
       "defaultExposurePort": 8444,
       "statusUrlTemplate": "https://{host}:8444/",
+      "logTailCommand": "tail -f /tmp/forge.log",
       "perOs": {
         "linux": {
           "start": "cd ~/stable-diffusion-webui-forge && nohup ./webui.sh --port 7861 --listen >/tmp/forge.log 2>&1 &",
@@ -42,9 +46,11 @@
     {
       "key": "wan2gp",
       "displayName": "Wan2GP",
+      "kind": "TRIPLET",
       "internalPort": 7862,
       "defaultExposurePort": 8445,
       "statusUrlTemplate": "https://{host}:8445/",
+      "logTailCommand": "tail -f /tmp/wan2gp.log",
       "perOs": {
         "linux": {
           "start": "cd ~/Wan2GP && nohup python wgp.py --server-port 7862 --server-name 0.0.0.0 >/tmp/wan2gp.log 2>&1 &",
@@ -59,9 +65,11 @@
     {
       "key": "ollama",
       "displayName": "Ollama",
+      "kind": "TRIPLET",
       "internalPort": 11434,
       "defaultExposurePort": 8446,
       "statusUrlTemplate": "https://{host}:8446/",
+      "logTailCommand": "tail -f /tmp/ollama.log",
       "perOs": {
         "linux": {
           "start": "OLLAMA_HOST=0.0.0.0:11434 nohup ollama serve >/tmp/ollama.log 2>&1 &",
@@ -80,13 +88,114 @@
     {
       "key": "vllm",
       "displayName": "vLLM",
+      "kind": "TRIPLET",
       "internalPort": 8001,
       "defaultExposurePort": 8447,
       "statusUrlTemplate": "https://{host}:8447/v1/models",
+      "logTailCommand": "tail -f /tmp/vllm.log",
       "perOs": {
         "linux": {
           "start": "cd ~/vllm && nohup python -m vllm.entrypoints.openai.api_server --host 0.0.0.0 --port 8001 --model mistralai/Mistral-7B-Instruct-v0.2 >/tmp/vllm.log 2>&1 &",
           "stop":  "pkill -f 'vllm.entrypoints' || true"
+        }
+      }
+    },
+    {
+      "key": "jellyfin",
+      "displayName": "Jellyfin",
+      "kind": "TRIPLET",
+      "internalPort": 8096,
+      "defaultExposurePort": 8448,
+      "statusUrlTemplate": "https://{host}:8448/",
+      "logTailCommand": "sudo journalctl -u jellyfin -f",
+      "perOs": {
+        "linux": {
+          "start": "sudo systemctl start jellyfin",
+          "stop":  "sudo systemctl stop jellyfin"
+        },
+        "windows": {
+          "start": "net start JellyfinServer",
+          "stop":  "net stop JellyfinServer"
+        }
+      }
+    },
+    {
+      "key": "syncthing",
+      "displayName": "Syncthing",
+      "kind": "TRIPLET",
+      "internalPort": 8384,
+      "defaultExposurePort": 8449,
+      "statusUrlTemplate": "https://{host}:8449/",
+      "logTailCommand": "journalctl --user -u syncthing -f",
+      "perOs": {
+        "linux": {
+          "start": "systemctl --user start syncthing.service",
+          "stop":  "systemctl --user stop syncthing.service"
+        },
+        "windows": {
+          "start": "start /B \"\" \"%LOCALAPPDATA%\\Syncthing\\syncthing.exe\" -no-console -no-browser",
+          "stop":  "taskkill /F /IM syncthing.exe"
+        }
+      }
+    },
+    {
+      "key": "code-server",
+      "displayName": "code-server (VSCode in browser)",
+      "kind": "TRIPLET",
+      "internalPort": 8080,
+      "defaultExposurePort": 8450,
+      "statusUrlTemplate": "https://{host}:8450/",
+      "logTailCommand": "tail -f /tmp/code-server.log",
+      "perOs": {
+        "linux": {
+          "start": "nohup code-server --bind-addr 0.0.0.0:8080 >/tmp/code-server.log 2>&1 &",
+          "stop":  "pkill -f 'code-server' || true"
+        }
+      }
+    },
+    {
+      "key": "reboot-host",
+      "displayName": "Reboot host",
+      "kind": "ONE_SHOT",
+      "internalPort": 0,
+      "defaultExposurePort": 0,
+      "statusUrlTemplate": "",
+      "logTailCommand": "",
+      "perOs": {
+        "linux": {
+          "start": "sudo reboot",
+          "stop":  ""
+        },
+        "macos": {
+          "start": "sudo shutdown -r now",
+          "stop":  ""
+        },
+        "windows": {
+          "start": "shutdown /r /t 5",
+          "stop":  ""
+        }
+      }
+    },
+    {
+      "key": "wol-host",
+      "displayName": "Wake-on-LAN (run from another box)",
+      "kind": "ONE_SHOT",
+      "internalPort": 0,
+      "defaultExposurePort": 0,
+      "statusUrlTemplate": "",
+      "logTailCommand": "",
+      "perOs": {
+        "linux": {
+          "start": "wakeonlan AA:BB:CC:DD:EE:FF",
+          "stop":  ""
+        },
+        "macos": {
+          "start": "wakeonlan AA:BB:CC:DD:EE:FF",
+          "stop":  ""
+        },
+        "windows": {
+          "start": "powershell -Command \"Send-WOL -Mac 'AA:BB:CC:DD:EE:FF'\"",
+          "stop":  ""
         }
       }
     }

@@ -1,6 +1,7 @@
-package com.neuralaunchai.app
+package com.saintorphan.switchboard
 
 enum class HostOS { LINUX, MACOS, WINDOWS }
+enum class ServiceKind { TRIPLET, ONE_SHOT }
 
 data class Service(
     val id: String,
@@ -9,11 +10,13 @@ data class Service(
     val sshUser: String,
     val sshPort: Int,
     val os: HostOS,
+    val kind: ServiceKind,
     val startCmd: String,
     val stopCmd: String,
     val statusUrl: String,
     val internalPort: Int,
-    val exposurePort: Int
+    val exposurePort: Int,
+    val logTailCommand: String
 ) {
     fun tailscaleServeSetupCmd(): String =
         "tailscale serve --bg --https=$exposurePort http://localhost:$internalPort"

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.NeuraLaunchAi" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="Theme.Switchboard" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#FF000000</item>
         <item name="android:statusBarColor">#FF000000</item>
         <item name="android:colorAccent">#FF22D3EE</item>

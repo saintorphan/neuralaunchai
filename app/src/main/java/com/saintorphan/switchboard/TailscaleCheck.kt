@@ -1,4 +1,4 @@
-package com.neuralaunchai.app
+package com.saintorphan.switchboard
 
 import android.content.Context
 import android.content.Intent

@@ -1,4 +1,4 @@
-package com.neuralaunchai.app
+package com.saintorphan.switchboard
 
 import android.content.Context
 import org.json.JSONArray
@@ -17,7 +17,7 @@ data class Settings(
 )
 
 object Prefs {
-    private const val FILE = "neuralaunchai"
+    private const val FILE = "switchboard"
     private const val KEY_USER = "default_user"
     private const val KEY_HOST = "default_host"
     private const val KEY_PORT = "default_port"
@@ -79,11 +79,13 @@ object Prefs {
         put("sshUser", s.sshUser)
         put("sshPort", s.sshPort)
         put("os", s.os.name)
+        put("kind", s.kind.name)
         put("startCmd", s.startCmd)
         put("stopCmd", s.stopCmd)
         put("statusUrl", s.statusUrl)
         put("internalPort", s.internalPort)
         put("exposurePort", s.exposurePort)
+        put("logTailCommand", s.logTailCommand)
     }
 
     private fun jsonToService(o: JSONObject): Service = Service(
@@ -93,10 +95,12 @@ object Prefs {
         sshUser = o.optString("sshUser", ""),
         sshPort = o.optInt("sshPort", 22),
         os = runCatching { HostOS.valueOf(o.optString("os", "LINUX")) }.getOrDefault(HostOS.LINUX),
+        kind = runCatching { ServiceKind.valueOf(o.optString("kind", "TRIPLET")) }.getOrDefault(ServiceKind.TRIPLET),
         startCmd = o.optString("startCmd", ""),
         stopCmd = o.optString("stopCmd", ""),
         statusUrl = o.optString("statusUrl", ""),
         internalPort = o.optInt("internalPort", 0),
-        exposurePort = o.optInt("exposurePort", 0)
+        exposurePort = o.optInt("exposurePort", 0),
+        logTailCommand = o.optString("logTailCommand", "")
     )
 }

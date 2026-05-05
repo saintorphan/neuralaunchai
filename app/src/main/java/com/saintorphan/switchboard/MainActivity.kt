@@ -1,4 +1,4 @@
-package com.neuralaunchai.app
+package com.saintorphan.switchboard
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -164,8 +164,12 @@ class MainActivity : Activity() {
         titleRow.addView(menu)
         card.addView(titleRow)
 
+        val hostInfoText = when (s.kind) {
+            ServiceKind.TRIPLET -> "${s.sshUser}@${s.host}  ·  ${s.os.name.lowercase()}  ·  internal :${s.internalPort}"
+            ServiceKind.ONE_SHOT -> "${s.sshUser}@${s.host}  ·  ${s.os.name.lowercase()}  ·  one-shot"
+        }
         val hostInfo = TextView(this).apply {
-            text = "${s.sshUser}@${s.host}  ·  ${s.os.name.lowercase()}  ·  internal :${s.internalPort}"
+            text = hostInfoText
             setTextColor(0xFF94A3B8.toInt())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
         }
@@ -177,9 +181,16 @@ class MainActivity : Activity() {
             lp.topMargin = dp(8)
             layoutParams = lp
         }
-        btnRow.addView(makeRowButton("Start") { runServiceCommand(s, "start", s.startCmd) })
-        btnRow.addView(makeRowButton("Stop") { runServiceCommand(s, "stop", s.stopCmd) })
-        btnRow.addView(makeRowButton("Status") { checkStatus(s) })
+        when (s.kind) {
+            ServiceKind.TRIPLET -> {
+                btnRow.addView(makeRowButton("Start") { runServiceCommand(s, "start", s.startCmd) })
+                btnRow.addView(makeRowButton("Stop") { runServiceCommand(s, "stop", s.stopCmd) })
+                btnRow.addView(makeRowButton("Status") { checkStatus(s) })
+            }
+            ServiceKind.ONE_SHOT -> {
+                btnRow.addView(makeRowButton("Run") { confirmAndRunOneShot(s) })
+            }
+        }
         card.addView(btnRow)
 
         return card
@@ -195,12 +206,27 @@ class MainActivity : Activity() {
         return b
     }
 
+    private fun confirmAndRunOneShot(s: Service) {
+        AlertDialog.Builder(this)
+            .setTitle("Run \"${s.displayName}\"?")
+            .setMessage(s.startCmd)
+            .setPositiveButton("Run") { _, _ -> runServiceCommand(s, "run", s.startCmd) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun showServiceMenu(anchor: View, s: Service) {
         val pm = PopupMenu(this, anchor)
         pm.menu.add(0, 1, 0, "Edit")
-        pm.menu.add(0, 2, 0, "Open URL in browser")
-        pm.menu.add(0, 3, 0, "Set up Tailscale Serve")
-        pm.menu.add(0, 4, 0, "Tear down Tailscale Serve")
+        if (s.kind == ServiceKind.TRIPLET) {
+            pm.menu.add(0, 2, 0, "Open URL in browser")
+            pm.menu.add(0, 3, 0, "Set up Tailscale Serve")
+            pm.menu.add(0, 4, 0, "Tear down Tailscale Serve")
+        }
+        if (s.logTailCommand.isNotBlank()) {
+            pm.menu.add(0, 6, 0,
+                if (LogStreamManager.isActive(s.id)) "View live logs (active)" else "Start live log stream")
+        }
         pm.menu.add(0, 5, 0, "Delete")
         pm.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -209,19 +235,40 @@ class MainActivity : Activity() {
                 3 -> { runServiceCommand(s, "tailscale serve setup", s.tailscaleServeSetupCmd()); true }
                 4 -> { runServiceCommand(s, "tailscale serve teardown", s.tailscaleServeTeardownCmd()); true }
                 5 -> { confirmDelete(s); true }
+                6 -> { openLogStream(s); true }
                 else -> false
             }
         }
         pm.show()
     }
 
+    private fun openLogStream(s: Service) {
+        if (!gateOk()) return
+        if (s.logTailCommand.isBlank()) return
+        if (!LogStreamManager.isActive(s.id)) {
+            val cfg = LogStreamManager.StreamConfig(
+                serviceId = s.id, displayName = s.displayName, command = s.logTailCommand,
+                host = s.host, sshUser = s.sshUser, sshPort = s.sshPort, os = s.os,
+                authMode = settings.authMode,
+                privateKey = settings.privateKey, passphrase = settings.passphrase
+            )
+            LogStreamManager.start(cfg)
+            appendLine("$ [${s.displayName}] live log stream started", COL_CMD)
+        }
+        val intent = Intent(this, LogsActivity::class.java).apply {
+            putExtra(LogsActivity.EXTRA_FOCUS_SERVICE_ID, s.id)
+        }
+        startActivity(intent)
+    }
+
     private fun confirmDelete(s: Service) {
         AlertDialog.Builder(this)
             .setTitle("Delete \"${s.displayName}\"?")
-            .setMessage("Removes this service from the app. Does not stop a running process or undo Tailscale Serve.")
+            .setMessage("Removes this card from the app. Does not stop a running process or undo Tailscale Serve.")
             .setPositiveButton("Delete") { _, _ ->
                 services.removeAll { it.id == s.id }
                 Prefs.saveServices(this, services)
+                LogStreamManager.stop(s.id)
                 renderServices()
             }
             .setNegativeButton("Cancel", null)
@@ -381,6 +428,11 @@ class MainActivity : Activity() {
     private fun showServiceEditor(existing: Service?) {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_service, null)
         val spinner = view.findViewById<Spinner>(R.id.spinner_template)
+        val kindGroup = view.findViewById<RadioGroup>(R.id.kind_group)
+        val kindTriplet = view.findViewById<RadioButton>(R.id.kind_triplet)
+        val kindOneshot = view.findViewById<RadioButton>(R.id.kind_oneshot)
+        val tripletSection = view.findViewById<View>(R.id.triplet_section)
+        val stopSection = view.findViewById<View>(R.id.stop_section)
         val name = view.findViewById<EditText>(R.id.edit_name)
         val host = view.findViewById<EditText>(R.id.edit_host)
         val user = view.findViewById<EditText>(R.id.edit_user)
@@ -393,6 +445,7 @@ class MainActivity : Activity() {
         val statusUrl = view.findViewById<EditText>(R.id.edit_status_url)
         val startCmd = view.findViewById<EditText>(R.id.edit_start)
         val stopCmd = view.findViewById<EditText>(R.id.edit_stop)
+        val logTail = view.findViewById<EditText>(R.id.edit_log_tail)
 
         val templateLabels = mutableListOf("(Custom — fill in below)")
         templateLabels.addAll(templates.map { it.displayName })
@@ -405,10 +458,20 @@ class MainActivity : Activity() {
             sshUser = settings.defaultUser,
             sshPort = settings.defaultPort,
             os = HostOS.LINUX,
+            kind = ServiceKind.TRIPLET,
             startCmd = "", stopCmd = "",
-            statusUrl = "", internalPort = 0, exposurePort = 0
+            statusUrl = "", internalPort = 0, exposurePort = 0,
+            logTailCommand = ""
         )
-        fillEditor(seed, name, host, user, sshPort, osLinux, osWin, osMac, internalPort, exposurePort, statusUrl, startCmd, stopCmd)
+        fillEditor(seed, name, host, user, sshPort, osLinux, osWin, osMac,
+            internalPort, exposurePort, statusUrl, startCmd, stopCmd, logTail,
+            kindTriplet, kindOneshot, tripletSection, stopSection)
+
+        kindGroup.setOnCheckedChangeListener { _, id ->
+            val showTriplet = id == R.id.kind_triplet
+            tripletSection.visibility = if (showTriplet) View.VISIBLE else View.GONE
+            stopSection.visibility = if (showTriplet) View.VISIBLE else View.GONE
+        }
 
         spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, pos: Int, id: Long) {
@@ -426,12 +489,14 @@ class MainActivity : Activity() {
                     sshPort.text.toString().toIntOrNull() ?: settings.defaultPort,
                     osPick
                 )
-                fillEditor(svc, name, host, user, sshPort, osLinux, osWin, osMac, internalPort, exposurePort, statusUrl, startCmd, stopCmd)
+                fillEditor(svc, name, host, user, sshPort, osLinux, osWin, osMac,
+                    internalPort, exposurePort, statusUrl, startCmd, stopCmd, logTail,
+                    kindTriplet, kindOneshot, tripletSection, stopSection)
             }
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
         }
 
-        val title = if (existing != null) "Edit service" else "Add service"
+        val title = if (existing != null) "Edit card" else "Add card"
         AlertDialog.Builder(this)
             .setTitle(title)
             .setView(view)
@@ -441,6 +506,7 @@ class MainActivity : Activity() {
                     osMac.isChecked -> HostOS.MACOS
                     else -> HostOS.LINUX
                 }
+                val kind = if (kindOneshot.isChecked) ServiceKind.ONE_SHOT else ServiceKind.TRIPLET
                 val svc = Service(
                     id = seed.id,
                     displayName = name.text.toString().trim().ifEmpty { "Unnamed" },
@@ -448,11 +514,13 @@ class MainActivity : Activity() {
                     sshUser = user.text.toString().trim(),
                     sshPort = sshPort.text.toString().toIntOrNull() ?: 22,
                     os = os,
+                    kind = kind,
                     startCmd = startCmd.text.toString(),
                     stopCmd = stopCmd.text.toString(),
                     statusUrl = statusUrl.text.toString().trim(),
                     internalPort = internalPort.text.toString().toIntOrNull() ?: 0,
-                    exposurePort = exposurePort.text.toString().toIntOrNull() ?: 0
+                    exposurePort = exposurePort.text.toString().toIntOrNull() ?: 0,
+                    logTailCommand = logTail.text.toString().trim()
                 )
                 if (existing != null) {
                     val idx = services.indexOfFirst { it.id == existing.id }
@@ -473,7 +541,9 @@ class MainActivity : Activity() {
         name: EditText, host: EditText, user: EditText, sshPort: EditText,
         osLinux: RadioButton, osWin: RadioButton, osMac: RadioButton,
         internalPort: EditText, exposurePort: EditText,
-        statusUrl: EditText, startCmd: EditText, stopCmd: EditText
+        statusUrl: EditText, startCmd: EditText, stopCmd: EditText, logTail: EditText,
+        kindTriplet: RadioButton, kindOneshot: RadioButton,
+        tripletSection: View, stopSection: View
     ) {
         name.setText(s.displayName)
         host.setText(s.host)
@@ -484,11 +554,24 @@ class MainActivity : Activity() {
             HostOS.WINDOWS -> osWin.isChecked = true
             HostOS.MACOS -> osMac.isChecked = true
         }
+        when (s.kind) {
+            ServiceKind.TRIPLET -> {
+                kindTriplet.isChecked = true
+                tripletSection.visibility = View.VISIBLE
+                stopSection.visibility = View.VISIBLE
+            }
+            ServiceKind.ONE_SHOT -> {
+                kindOneshot.isChecked = true
+                tripletSection.visibility = View.GONE
+                stopSection.visibility = View.GONE
+            }
+        }
         internalPort.setText(if (s.internalPort > 0) s.internalPort.toString() else "")
         exposurePort.setText(if (s.exposurePort > 0) s.exposurePort.toString() else "")
         statusUrl.setText(s.statusUrl)
         startCmd.setText(s.startCmd)
         stopCmd.setText(s.stopCmd)
+        logTail.setText(s.logTailCommand)
     }
 
     private fun dp(v: Int): Int =
